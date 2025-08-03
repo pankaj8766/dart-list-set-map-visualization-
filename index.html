@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dart Collections Live Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab.active {
+            background: linear-gradient(45deg, #4299e1, #667eea);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .tab:hover:not(.active) {
+            background: #cbd5e0;
+            transform: translateY(-1px);
+        }
+
+        .visualization-area {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            min-height: 400px;
+            position: relative;
+            border: 3px dashed #cbd5e0;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        input[type="text"], input[type="number"] {
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus {
+            border-color: #4299e1;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(45deg, #48bb78, #38a169);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .remove-btn {
+            background: linear-gradient(45deg, #f56565, #e53e3e);
+        }
+
+        .clear-btn {
+            background: linear-gradient(45deg, #ed8936, #dd6b20);
+        }
+
+        /* List Visualization */
+        .list-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .list-item {
+            background: linear-gradient(45deg, #4299e1, #667eea);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 15px;
+            position: relative;
+            animation: slideIn 0.5s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            min-width: 80px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .list-item::before {
+            content: attr(data-index);
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f56565;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        /* Set Visualization */
+        .set-container {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .set-item {
+            background: linear-gradient(45deg, #48bb78, #38a169);
+            color: white;
+            padding: 20px;
+            border-radius: 50%;
+            animation: bounceIn 0.6s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .set-item.duplicate {
+            animation: shake 0.5s ease, fadeOut 0.5s ease 0.5s forwards;
+            background: linear-gradient(45deg, #f56565, #e53e3e);
+        }
+
+        /* Map Visualization */
+        .map-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .map-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            animation: slideInFromLeft 0.6s ease;
+            min-width: 300px;
+        }
+
+        .map-key {
+            background: linear-gradient(45deg, #ed8936, #dd6b20);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .map-arrow {
+            font-size: 1.5em;
+            color: #4a5568;
+            font-weight: bold;
+        }
+
+        .map-value {
+            background: linear-gradient(45deg, #9f7aea, #805ad5);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            flex: 1;
+            text-align: center;
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideInFromLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: scale(0);
+            }
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: linear-gradient(45deg, #4299e1, #667eea);
+            color: white;
+            border-radius: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .explanation {
+            background: #fff5cd;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border-left: 5px solid #ed8936;
+        }
+
+        .explanation h3 {
+            color: #dd6b20;
+            margin-bottom: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .emoji {
+            font-size: 1.5em;
+            margin-right: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .map-item {
+                min-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Dart Collections Live Visualizer</h1>
+        <p class="subtitle">Watch how List, Set, and Map work in real-time!</p>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('list')">📋 List (Shopping Cart)</button>
+            <button class="tab" onclick="showTab('set')">🎪 Set (Sticker Collection)</button>
+            <button class="tab" onclick="showTab('map')">🗺️ Map (Phone Book)</button>
+        </div>
+
+        <!-- LIST VISUALIZATION -->
+        <div id="list-section">
+            <div class="visualization-area">
+                <h2 style="text-align: center; margin-bottom: 20px;">🛒 Your Shopping Cart (List)</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <span>🍎 Add Item:</span>
+                        <input type="text" id="listInput" placeholder="Enter item" onkeypress="handleEnter(event, 'addToList')">
+                        <button onclick="addToList()">Add to Cart</button>
+                    </div>
+                    <div class="control-group">
+                        <span>📍 Insert at Index:</span>
+                        <input type="number" id="listIndex" placeholder="0" min="0">
+                        <input type="text" id="listInsertValue" placeholder="Item" onkeypress="handleEnter(event, 'insertInList')">
+                        <button onclick="insertInList()">Insert</button>
+                    </div>
+                    <div class="control-group">
+                        <span>🗑️ Remove:</span>
+                        <input type="text" id="listRemoveValue" placeholder="Item to remove" onkeypress="handleEnter(event, 'removeFromList')">
+                        <button class="remove-btn" onclick="removeFromList()">Remove</button>
+                    </div>
+                    <div class="control-group">
+                        <button class="clear-btn" onclick="clearList()">🧹 Clear All</button>
+                    </div>
+                </div>
+                <div class="list-container" id="listContainer"></div>
+                <div class="status" id="listStatus">Empty shopping cart - add some items!</div>
+            </div>
+            <div class="explanation">
+                <h3>🧠 How Lists Work:</h3>
+                <p><strong>Lists</strong> are like a shopping cart where items are stored in order. Each item has an index (position number starting from 0). You can have duplicate items, and the order matters!</p>
+            </div>
+        </div>
+
+        <!-- SET VISUALIZATION -->
+        <div id="set-section" class="hidden">
+            <div class="visualization-area">
+                <h2 style="text-align: center; margin-bottom: 20px;">⭐ Your Sticker Collection (Set)</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <span>🌟 Add Sticker:</span>
+                        <input type="text" id="setInput" placeholder="Enter sticker" onkeypress="handleEnter(event, 'addToSet')">
+                        <button onclick="addToSet()">Add Sticker</button>
+                    </div>
+                    <div class="control-group">
+                        <span>🗑️ Remove:</span>
+                        <input type="text" id="setRemoveValue" placeholder="Sticker to remove" onkeypress="handleEnter(event, 'removeFromSet')">
+                        <button class="remove-btn" onclick="removeFromSet()">Remove</button>
+                    </div>
+                    <div class="control-group">
+                        <button class="clear-btn" onclick="clearSet()">🧹 Clear All</button>
+                    </div>
+                </div>
+                <div class="set-container" id="setContainer"></div>
+                <div class="status" id="setStatus">Empty sticker collection - start collecting!</div>
+            </div>
+            <div class="explanation">
+                <h3>🧠 How Sets Work:</h3>
+                <p><strong>Sets</strong> are like a unique sticker collection where you can only have one of each sticker. If you try to add a duplicate, it gets rejected! Perfect for keeping only unique items.</p>
+            </div>
+        </div>
+
+        <!-- MAP VISUALIZATION -->
+        <div id="map-section" class="hidden">
+            <div class="visualization-area">
+                <h2 style="text-align: center; margin-bottom: 20px;">📞 Your Phone Book (Map)</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <span>👤 Add Contact:</span>
+                        <input type="text" id="mapKey" placeholder="Name" onkeypress="handleEnter(event, 'addToMap')">
+                        <span>→</span>
+                        <input type="text" id="mapValue" placeholder="Phone Number" onkeypress="handleEnter(event, 'addToMap')">
+                        <button onclick="addToMap()">Add Contact</button>
+                    </div>
+                    <div class="control-group">
+                        <span>🗑️ Remove:</span>
+                        <input type="text" id="mapRemoveKey" placeholder="Name to remove" onkeypress="handleEnter(event, 'removeFromMap')">
+                        <button class="remove-btn" onclick="removeFromMap()">Remove</button>
+                    </div>
+                    <div class="control-group">
+                        <button class="clear-btn" onclick="clearMap()">🧹 Clear All</button>
+                    </div>
+                </div>
+                <div class="map-container" id="mapContainer"></div>
+                <div class="status" id="mapStatus">Empty phone book - add some contacts!</div>
+            </div>
+            <div class="explanation">
+                <h3>🧠 How Maps Work:</h3>
+                <p><strong>Maps</strong> are like a phone book where each name (key) is connected to a phone number (value). Each key is unique, but values can be the same. Perfect for looking up related information!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data structures
+        let listData = [];
+        let setData = new Set();
+        let mapData = new Map();
+
+        // Show/hide tabs
+        function showTab(tabName) {
+            // Hide all sections
+            document.getElementById('list-section').classList.add('hidden');
+            document.getElementById('set-section').classList.add('hidden');
+            document.getElementById('map-section').classList.add('hidden');
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected section and activate tab
+            document.getElementById(tabName + '-section').classList.remove('hidden');
+            event.target.classList.add('active');
+        }
+
+        // Handle Enter key press
+        function handleEnter(event, functionName) {
+            if (event.key === 'Enter') {
+                window[functionName]();
+            }
+        }
+
+        // LIST FUNCTIONS
+        function addToList() {
+            const input = document.getElementById('listInput');
+            const value = input.value.trim();
+            if (value) {
+                listData.push(value);
+                input.value = '';
+                renderList();
+                updateListStatus();
+            }
+        }
+
+        function insertInList() {
+            const indexInput = document.getElementById('listIndex');
+            const valueInput = document.getElementById('listInsertValue');
+            const index = parseInt(indexInput.value);
+            const value = valueInput.value.trim();
+            
+            if (value && !isNaN(index) && index >= 0 && index <= listData.length) {
+                listData.splice(index, 0, value);
+                indexInput.value = '';
+                valueInput.value = '';
+                renderList();
+                updateListStatus();
+            } else {
+                alert('Please enter a valid index (0 to ' + listData.length + ') and item!');
+            }
+        }
+
+        function removeFromList() {
+            const input = document.getElementById('listRemoveValue');
+            const value = input.value.trim();
+            if (value) {
+                const index = listData.indexOf(value);
+                if (index > -1) {
+                    listData.splice(index, 1);
+                    input.value = '';
+                    renderList();
+                    updateListStatus();
+                } else {
+                    alert('Item not found in list!');
+                }
+            }
+        }
+
+        function clearList() {
+            listData = [];
+            renderList();
+            updateListStatus();
+        }
+
+        function renderList() {
+            const container = document.getElementById('listContainer');
+            container.innerHTML = '';
+            
+            listData.forEach((item, index) => {
+                const element = document.createElement('div');
+                element.className = 'list-item';
+                element.textContent = item;
+                element.setAttribute('data-index', index);
+                container.appendChild(element);
+            });
+        }
+
+        function updateListStatus() {
+            const status = document.getElementById('listStatus');
+            if (listData.length === 0) {
+                status.textContent = 'Empty shopping cart - add some items!';
+            } else {
+                status.textContent = `🛒 Cart has ${listData.length} items: [${listData.join(', ')}]`;
+            }
+        }
+
+        // SET FUNCTIONS
+        function addToSet() {
+            const input = document.getElementById('setInput');
+            const value = input.value.trim();
+            if (value) {
+                const sizeBefore = setData.size;
+                setData.add(value);
+                
+                if (setData.size === sizeBefore) {
+                    // Show duplicate animation
+                    showDuplicateAnimation(value);
+                } else {
+                    input.value = '';
+                    renderSet();
+                    updateSetStatus();
+                }
+            }
+        }
+
+        function showDuplicateAnimation(value) {
+            const container = document.getElementById('setContainer');
+            const duplicateElement = document.createElement('div');
+            duplicateElement.className = 'set-item duplicate';
+            duplicateElement.textContent = value;
+            container.appendChild(duplicateElement);
+            
+            setTimeout(() => {
+                if (duplicateElement.parentNode) {
+                    duplicateElement.parentNode.removeChild(duplicateElement);
+                }
+            }, 1000);
+        }
+
+        function removeFromSet() {
+            const input = document.getElementById('setRemoveValue');
+            const value = input.value.trim();
+            if (value) {
+                if (setData.has(value)) {
+                    setData.delete(value);
+                    input.value = '';
+                    renderSet();
+                    updateSetStatus();
+                } else {
+                    alert('Sticker not found in collection!');
+                }
+            }
+        }
+
+        function clearSet() {
+            setData.clear();
+            renderSet();
+            updateSetStatus();
+        }
+
+        function renderSet() {
+            const container = document.getElementById('setContainer');
+            container.innerHTML = '';
+            
+            setData.forEach(item => {
+                const element = document.createElement('div');
+                element.className = 'set-item';
+                element.textContent = item;
+                container.appendChild(element);
+            });
+        }
+
+        function updateSetStatus() {
+            const status = document.getElementById('setStatus');
+            if (setData.size === 0) {
+                status.textContent = 'Empty sticker collection - start collecting!';
+            } else {
+                status.textContent = `⭐ Collection has ${setData.size} unique stickers: {${Array.from(setData).join(', ')}}`;
+            }
+        }
+
+        // MAP FUNCTIONS
+        function addToMap() {
+            const keyInput = document.getElementById('mapKey');
+            const valueInput = document.getElementById('mapValue');
+            const key = keyInput.value.trim();
+            const value = valueInput.value.trim();
+            
+            if (key && value) {
+                mapData.set(key, value);
+                keyInput.value = '';
+                valueInput.value = '';
+                renderMap();
+                updateMapStatus();
+            }
+        }
+
+        function removeFromMap() {
+            const input = document.getElementById('mapRemoveKey');
+            const key = input.value.trim();
+            if (key) {
+                if (mapData.has(key)) {
+                    mapData.delete(key);
+                    input.value = '';
+                    renderMap();
+                    updateMapStatus();
+                } else {
+                    alert('Contact not found in phone book!');
+                }
+            }
+        }
+
+        function clearMap() {
+            mapData.clear();
+            renderMap();
+            updateMapStatus();
+        }
+
+        function renderMap() {
+            const container = document.getElementById('mapContainer');
+            container.innerHTML = '';
+            
+            mapData.forEach((value, key) => {
+                const element = document.createElement('div');
+                element.className = 'map-item';
+                
+                const keyElement = document.createElement('div');
+                keyElement.className = 'map-key';
+                keyElement.textContent = key;
+                
+                const arrowElement = document.createElement('div');
+                arrowElement.className = 'map-arrow';
+                arrowElement.textContent = '→';
+                
+                const valueElement = document.createElement('div');
+                valueElement.className = 'map-value';
+                valueElement.textContent = value;
+                
+                element.appendChild(keyElement);
+                element.appendChild(arrowElement);
+                element.appendChild(valueElement);
+                container.appendChild(element);
+            });
+        }
+
+        function updateMapStatus() {
+            const status = document.getElementById('mapStatus');
+            if (mapData.size === 0) {
+                status.textContent = 'Empty phone book - add some contacts!';
+            } else {
+                const entries = Array.from(mapData.entries()).map(([k, v]) => `${k}: ${v}`).join(', ');
+                status.textContent = `📞 Phone book has ${mapData.size} contacts: {${entries}}`;
+            }
+        }
+
+        // Initialize with some sample data
+        function initializeSampleData() {
+            // Sample list data
+            listData = ['🍎 Apple', '🥛 Milk', '🍞 Bread'];
+            renderList();
+            updateListStatus();
+
+            // Sample set data
+            setData = new Set(['⭐ Star', '🦄 Unicorn', '🎈 Balloon']);
+            renderSet();
+            updateSetStatus();
+
+            // Sample map data
+            mapData = new Map([
+                ['Alice', '📱 123-456-7890'],
+                ['Bob', '📱 987-654-3210'],
+                ['Charlie', '📱 555-123-4567']
+            ]);
+            renderMap();
+            updateMapStatus();
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            initializeSampleData();
+        };
+    </script>
+</body>
+</html>
